@@ -92,6 +92,12 @@ async function ProjectsTable() {
               <td className="px-4 py-3">
                 <div className="flex flex-col gap-1">
                   <Link
+                    href={`/projects/${project.id}`}
+                    className="font-medium text-[var(--brand)] hover:underline"
+                  >
+                    Open hub
+                  </Link>
+                  <Link
                     href={`/projects/${project.id}/edit`}
                     className="text-[var(--brand)] hover:underline"
                   >
@@ -118,7 +124,7 @@ export default function ProjectsPage() {
     <section className="mx-auto max-w-5xl px-4 py-10">
       <PageHeader
         title="Projects"
-        description="Create projects with configurable types, a main organisation or product, and a PMI stakeholder register."
+        description="Create projects with configurable types, then open the project hub for teams, WBS, and nine PMBOK knowledge areas."
         actions={
           <Link
             href="/project-types"

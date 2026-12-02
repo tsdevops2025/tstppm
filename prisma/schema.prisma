@@ -143,9 +143,38 @@ model Project {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  members      ProjectMember[]
-  issues       Issue[]
-  stakeholders ProjectStakeholder[]
+  members           ProjectMember[]
+  issues            Issue[]
+  stakeholders      ProjectStakeholder[]
+  teams             Team[]
+  skills            ProjectSkill[]
+  charter           ProjectCharter?
+  changeRequests    ChangeRequest[]
+  decisions         DecisionLogEntry[]
+  escalations       EscalationMatrixEntry[]
+  wbsItems          WbsItem[]
+  requirements      Requirement[]
+  acceptanceSignoffs AcceptanceSignoff[]
+  baselines         ProjectBaseline[]
+  milestones        Milestone[]
+  budgetLines       BudgetLine[]
+  expenses          ExpenseEntry[]
+  invoices          InvoiceLogEntry[]
+  dodChecklists     DodChecklist[]
+  qaTestLogs        QaTestLog[]
+  auditStubs        AuditStub[]
+  raciEntries       RaciEntry[]
+  capacityStubs     CapacityStub[]
+  onboardingItems   OnboardingChecklistItem[]
+  commsPlanEntries  CommsPlanEntry[]
+  weeklyStatuses     WeeklyStatusStub[]
+  risks             RiskRegisterEntry[]
+  issueLogs         IssueLogEntry[]
+  vendors           ProjectVendor[]
+  sows              StatementOfWork[]
+  purchaseOrders    PurchaseOrderStub[]
+  documents         ProjectDocument[]
+  crossLinks        CrossLink[]
 
   @@index([projectTypeId])
   @@index([organisationId])
@@ -203,6 +232,8 @@ model Stakeholder {
   updatedAt      DateTime                   @updatedAt
 
   projectLinks ProjectStakeholder[]
+  skills       StakeholderSkill[]
+  teamMembers  TeamMember[]
 
   @@index([organisationId])
   @@index([name])
@@ -257,6 +288,9 @@ model Issue {
   reporterId  String?
   startDate   DateTime?
   dueDate     DateTime?
+  /// Optional link to a WBS deliverable
+  wbsItemId   String?
+  wbsItem     WbsItem?      @relation(fields: [wbsItemId], references: [id], onDelete: SetNull)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
@@ -269,6 +303,7 @@ model Issue {
 
   @@unique([projectId, number])
   @@index([projectId, status])
+  @@index([wbsItemId])
 }
 
 model IssueDependency {
@@ -280,4 +315,683 @@ model IssueDependency {
   dependsOn Issue @relation("BlockerIssue", fields: [dependsOnId], references: [id], onDelete: Cascade)
 
   @@unique([issueId, dependsOnId])
+}
+
+// ---------------------------------------------------------------------------
+// Skills, teams, and project skill requirements
+// ---------------------------------------------------------------------------
+
+model Skill {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stakeholders StakeholderSkill[]
+  projects     ProjectSkill[]
+}
+
+model StakeholderSkill {
+  id            String @id @default(cuid())
+  stakeholderId String
+  skillId       String
+  /// Optional proficiency note (e.g. expert / working)
+  level         String?
+  notes         String?
+  createdAt     DateTime @default(now())
+
+  stakeholder Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+  skill       Skill       @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([stakeholderId, skillId])
+  @@index([skillId])
+}
+
+model ProjectSkill {
+  id        String   @id @default(cuid())
+  projectId String
+  skillId   String
+  required  Boolean  @default(true)
+  source    String?  /// e.g. "team-member" | "manual"
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  skill   Skill   @relation(fields: [skillId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, skillId])
+  @@index([skillId])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  members TeamMember[]
+
+  @@unique([projectId, name])
+  @@index([projectId])
+}
+
+model TeamMember {
+  id            String   @id @default(cuid())
+  teamId        String
+  stakeholderId String
+  roleTitle     String?
+  allocationPct Int      @default(100)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  stakeholder Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, stakeholderId])
+  @@index([stakeholderId])
+}
+
+// ---------------------------------------------------------------------------
+// 1. Governance & Integration
+// ---------------------------------------------------------------------------
+
+model ProjectCharter {
+  id               String   @id @default(cuid())
+  projectId        String   @unique
+  purpose          String?
+  objectives       String?
+  successCriteria  String?
+  highLevelScope   String?
+  assumptions      String?
+  constraints      String?
+  sponsorName      String?
+  approvedAt       DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+enum ChangeRequestStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  IMPLEMENTED
+}
+
+model ChangeRequest {
+  id          String              @id @default(cuid())
+  projectId   String
+  number      Int
+  title       String
+  description String?
+  rationale   String?
+  impactScope String?
+  impactSchedule String?
+  impactCost  String?
+  status      ChangeRequestStatus @default(DRAFT)
+  decidedAt   DateTime?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  wbsItems WbsItem[]
+
+  @@unique([projectId, number])
+  @@index([projectId, status])
+}
+
+model DecisionLogEntry {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  decision    String
+  context     String?
+  decidedBy   String?
+  decidedAt   DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model EscalationMatrixEntry {
+  id           String   @id @default(cuid())
+  projectId    String
+  level        Int      @default(1)
+  trigger      String
+  ownerRole    String?
+  contactName  String?
+  contactEmail String?
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// 2. Scope & Deliverables (WBS)
+// ---------------------------------------------------------------------------
+
+model WbsItem {
+  id               String   @id @default(cuid())
+  projectId        String
+  parentId         String?
+  /// PMBOK-style hierarchical code (e.g. 1.2.3)
+  code             String
+  /// Noun-oriented deliverable name
+  name             String
+  description      String?
+  sortOrder        Int      @default(0)
+  /// Dictionary fields (WBS dictionary)
+  dictionaryDef    String?
+  acceptanceCriteria String?
+  responsibleRole  String?
+  /// When scope baseline is locked, new items require a change request
+  changeRequestId  String?
+  milestoneId      String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project       Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent        WbsItem?       @relation("WbsHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children      WbsItem[]      @relation("WbsHierarchy")
+  changeRequest ChangeRequest? @relation(fields: [changeRequestId], references: [id], onDelete: SetNull)
+  milestone     Milestone?     @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  issues        Issue[]
+  requirements  Requirement[]
+  budgetLines   BudgetLine[]
+
+  @@unique([projectId, code])
+  @@index([projectId, parentId])
+  @@index([changeRequestId])
+  @@index([milestoneId])
+}
+
+model Requirement {
+  id          String   @id @default(cuid())
+  projectId   String
+  wbsItemId   String?
+  code        String?
+  title       String
+  description String?
+  priority    String   @default("MEDIUM")
+  status      String   @default("proposed")
+  source      String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  wbsItem WbsItem? @relation(fields: [wbsItemId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([wbsItemId])
+}
+
+model AcceptanceSignoff {
+  id           String    @id @default(cuid())
+  projectId    String
+  title        String
+  deliverable  String?
+  criteria     String?
+  signedBy     String?
+  signedAt     DateTime?
+  status       String    @default("pending")
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+enum BaselineKind {
+  SCOPE
+  SCHEDULE
+  COST
+}
+
+model ProjectBaseline {
+  id         String       @id @default(cuid())
+  projectId  String
+  kind       BaselineKind
+  name       String
+  /// JSON snapshot of relevant entities at lock time
+  snapshot   Json?
+  locked     Boolean      @default(false)
+  lockedAt   DateTime?
+  notes      String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// 3. Schedule & Milestones
+// ---------------------------------------------------------------------------
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  name        String
+  description String?
+  targetDate  DateTime?
+  status      String    @default("planned")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project      Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  wbsItems     WbsItem[]
+  dependsOn    MilestoneDependency[] @relation("DependentMilestone")
+  dependedBy   MilestoneDependency[] @relation("PrerequisiteMilestone")
+
+  @@index([projectId])
+}
+
+model MilestoneDependency {
+  id            String @id @default(cuid())
+  milestoneId   String
+  dependsOnId   String
+  /// Stub type for future Gantt (FS/SS/FF/SF)
+  type          String @default("FS")
+
+  milestone Milestone @relation("DependentMilestone", fields: [milestoneId], references: [id], onDelete: Cascade)
+  dependsOn Milestone @relation("PrerequisiteMilestone", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([milestoneId, dependsOnId])
+}
+
+// ---------------------------------------------------------------------------
+// 4. Cost & Budget
+// ---------------------------------------------------------------------------
+
+model BudgetLine {
+  id          String   @id @default(cuid())
+  projectId   String
+  wbsItemId   String?
+  category    String?
+  name        String
+  amount      Decimal  @db.Decimal(14, 2)
+  currency    String   @default("USD")
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  wbsItem WbsItem? @relation(fields: [wbsItemId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([wbsItemId])
+}
+
+model ExpenseEntry {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("USD")
+  spentOn     DateTime?
+  category    String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model InvoiceLogEntry {
+  id          String    @id @default(cuid())
+  projectId   String
+  vendorName  String?
+  invoiceNo   String?
+  amount      Decimal   @db.Decimal(14, 2)
+  currency    String    @default("USD")
+  status      String    @default("logged")
+  dueDate     DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// 5. Quality
+// ---------------------------------------------------------------------------
+
+model DodChecklist {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  items   DodChecklistItem[]
+
+  @@index([projectId])
+}
+
+model DodChecklistItem {
+  id          String  @id @default(cuid())
+  checklistId String
+  text        String
+  done        Boolean @default(false)
+  sortOrder   Int     @default(0)
+
+  checklist DodChecklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+
+  @@index([checklistId])
+}
+
+model QaTestLog {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  result      String    @default("pending")
+  executedAt  DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model AuditStub {
+  id          String    @id @default(cuid())
+  projectId   String
+  title       String
+  findings    String?
+  auditedAt   DateTime?
+  status      String    @default("planned")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// 6. Resources & Team (RACI / capacity / onboarding)
+// ---------------------------------------------------------------------------
+
+enum RaciType {
+  R
+  A
+  C
+  I
+}
+
+model RaciEntry {
+  id            String   @id @default(cuid())
+  projectId     String
+  activity      String
+  roleOrPerson  String
+  raci          RaciType
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model CapacityStub {
+  id            String   @id @default(cuid())
+  projectId     String
+  personName    String
+  weekLabel     String?
+  availableHrs  Float    @default(40)
+  allocatedHrs  Float    @default(0)
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model OnboardingChecklistItem {
+  id        String  @id @default(cuid())
+  projectId String
+  text      String
+  done      Boolean @default(false)
+  sortOrder Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// 7. Communications
+// ---------------------------------------------------------------------------
+
+model CommsPlanEntry {
+  id          String   @id @default(cuid())
+  projectId   String
+  audience    String
+  message     String?
+  channel     String?
+  frequency   String?
+  owner       String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model WeeklyStatusStub {
+  id           String   @id @default(cuid())
+  projectId    String
+  weekLabel    String
+  summary      String?
+  accomplishments String?
+  plans        String?
+  blockers     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// 8. Risk & Issues
+// ---------------------------------------------------------------------------
+
+enum ProbImpact {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum RiskStatus {
+  OPEN
+  MITIGATING
+  CLOSED
+  ACCEPTED
+}
+
+model RiskRegisterEntry {
+  id          String     @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  probability ProbImpact @default(MEDIUM)
+  impact      ProbImpact @default(MEDIUM)
+  mitigation  String?
+  owner       String?
+  status      RiskStatus @default(OPEN)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  project   Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  issueLogs IssueLogEntry[]
+
+  @@index([projectId, status])
+}
+
+enum IssueLogStatus {
+  OPEN
+  IN_PROGRESS
+  BLOCKED
+  RESOLVED
+  CLOSED
+}
+
+/// Project issue / blocker log (distinct from work-item Issue).
+model IssueLogEntry {
+  id          String         @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  status      IssueLogStatus @default(OPEN)
+  severity    ProbImpact     @default(MEDIUM)
+  owner       String?
+  /// Optional promotion / demotion link to risk
+  riskId      String?
+  wbsItemId   String?
+  milestoneId String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  project Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  risk    RiskRegisterEntry? @relation(fields: [riskId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+  @@index([riskId])
+}
+
+// ---------------------------------------------------------------------------
+// 9. Procurement & Vendors
+// ---------------------------------------------------------------------------
+
+model ProjectVendor {
+  id          String   @id @default(cuid())
+  projectId   String
+  name        String
+  contact     String?
+  email       String?
+  phone       String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sows    StatementOfWork[]
+  pos     PurchaseOrderStub[]
+
+  @@index([projectId])
+}
+
+model StatementOfWork {
+  id          String    @id @default(cuid())
+  projectId   String
+  vendorId    String?
+  title       String
+  description String?
+  status      String    @default("draft")
+  startDate   DateTime?
+  endDate     DateTime?
+  value       Decimal?  @db.Decimal(14, 2)
+  currency    String    @default("USD")
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  vendor  ProjectVendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([vendorId])
+}
+
+model PurchaseOrderStub {
+  id          String    @id @default(cuid())
+  projectId   String
+  vendorId    String?
+  poNumber    String?
+  description String?
+  amount      Decimal?  @db.Decimal(14, 2)
+  currency    String    @default("USD")
+  status      String    @default("draft")
+  deliveredAt DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  vendor  ProjectVendor? @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId])
+  @@index([vendorId])
+}
+
+// ---------------------------------------------------------------------------
+// Cross-cutting: documents board + entity links
+// ---------------------------------------------------------------------------
+
+model ProjectDocument {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  category    String?
+  /// Stub URL or path; file upload later
+  url         String?
+  checklist   Boolean  @default(false)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model CrossLink {
+  id        String   @id @default(cuid())
+  projectId String
+  fromType  String
+  fromId    String
+  toType    String
+  toId      String
+  note      String?
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, fromType, fromId, toType, toId])
+  @@index([projectId])
 }
