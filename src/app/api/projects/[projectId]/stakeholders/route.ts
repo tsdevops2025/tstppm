@@ -7,6 +7,14 @@ import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ projectId: string }> };
 
+const linkInclude = {
+  stakeholder: {
+    include: {
+      organisation: { select: { id: true, name: true } },
+    },
+  },
+} as const;
+
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { projectId } = await context.params;
@@ -21,13 +29,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const links = await prisma.projectStakeholder.findMany({
       where: { projectId },
       orderBy: [{ role: "asc" }, { createdAt: "asc" }],
-      include: {
-        stakeholder: {
-          include: {
-            organisation: { select: { id: true, name: true } },
-          },
-        },
-      },
+      include: linkInclude,
     });
 
     return NextResponse.json({ project, links });
@@ -85,14 +87,13 @@ export async function POST(request: Request, context: RouteContext) {
         stakeholderId: parsed.data.stakeholderId,
         role: parsed.data.role,
         notes: emptyToNull(parsed.data.notes),
+        power: parsed.data.power,
+        interest: parsed.data.interest,
+        currentEngagement: parsed.data.currentEngagement,
+        desiredEngagement: parsed.data.desiredEngagement,
+        strategy: emptyToNull(parsed.data.strategy),
       },
-      include: {
-        stakeholder: {
-          include: {
-            organisation: { select: { id: true, name: true } },
-          },
-        },
-      },
+      include: linkInclude,
     });
 
     return NextResponse.json(link, { status: 201 });

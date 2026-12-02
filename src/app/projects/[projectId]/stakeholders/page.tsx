@@ -5,9 +5,14 @@ import { LoadingBlock } from "@/components/loading-block";
 import { PageHeader } from "@/components/page-header";
 import { ProjectStakeholdersPanel } from "@/components/project-stakeholders-panel";
 import { getDb } from "@/lib/db";
-import type { StakeholderRoleValue } from "@/lib/stakeholders";
+import type {
+  EngagementLevelValue,
+  InfluenceLevelValue,
+  StakeholderClassificationValue,
+  StakeholderRoleValue,
+} from "@/lib/stakeholders";
 
-export const metadata = { title: "Project stakeholders" };
+export const metadata = { title: "Stakeholder register" };
 
 type PageProps = {
   params: Promise<{ projectId: string }>;
@@ -39,6 +44,7 @@ async function ProjectStakeholdersContent({ params }: PageProps) {
         id: true,
         name: true,
         email: true,
+        classification: true,
         organisation: { select: { id: true, name: true } },
       },
     }),
@@ -50,34 +56,55 @@ async function ProjectStakeholdersContent({ params }: PageProps) {
     id: link.id,
     role: link.role as StakeholderRoleValue,
     notes: link.notes,
-    stakeholder: link.stakeholder,
+    power: link.power as InfluenceLevelValue,
+    interest: link.interest as InfluenceLevelValue,
+    currentEngagement: link.currentEngagement as EngagementLevelValue,
+    desiredEngagement: link.desiredEngagement as EngagementLevelValue,
+    strategy: link.strategy,
+    stakeholder: {
+      ...link.stakeholder,
+      classification: link.stakeholder.classification as StakeholderClassificationValue,
+    },
+  }));
+
+  const availableStakeholders = stakeholders.map((person) => ({
+    ...person,
+    classification: person.classification as StakeholderClassificationValue,
   }));
 
   return (
     <>
       <PageHeader
-        title={`${project.key} stakeholders`}
-        description={`Manage sponsors, customers, vendors, and other contacts for ${project.name}.`}
+        title={`${project.key} stakeholder register`}
+        description={`PMBOK-style identification, power/interest, and engagement tracking for ${project.name}.`}
         breadcrumb={[
           { href: "/projects", label: "Projects" },
           {
             href: `/projects/${project.id}/stakeholders`,
-            label: `${project.key} stakeholders`,
+            label: `${project.key} register`,
           },
         ]}
         actions={
-          <Link
-            href="/stakeholders/new"
-            className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
-          >
-            New stakeholder
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/projects/${project.id}/edit`}
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+            >
+              Edit project
+            </Link>
+            <Link
+              href="/stakeholders/new"
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+            >
+              New stakeholder
+            </Link>
+          </div>
         }
       />
       <ProjectStakeholdersPanel
         projectId={project.id}
         initialLinks={initialLinks}
-        availableStakeholders={stakeholders}
+        availableStakeholders={availableStakeholders}
       />
     </>
   );
@@ -85,8 +112,8 @@ async function ProjectStakeholdersContent({ params }: PageProps) {
 
 export default function ProjectStakeholdersPage({ params }: PageProps) {
   return (
-    <section className="mx-auto max-w-5xl px-4 py-10">
-      <Suspense fallback={<LoadingBlock label="Loading project stakeholders…" />}>
+    <section className="mx-auto max-w-6xl px-4 py-10">
+      <Suspense fallback={<LoadingBlock label="Loading stakeholder register…" />}>
         <ProjectStakeholdersContent params={params} />
       </Suspense>
     </section>

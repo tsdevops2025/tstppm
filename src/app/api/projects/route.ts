@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
-import { emptyToNull, projectCreateSchema } from "@/lib/stakeholders";
+import {
+  emptyToNull,
+  projectCreateSchema,
+  resolveProjectMainRefs,
+  type ProjectMainRefKindValue,
+} from "@/lib/stakeholders";
 import { prisma } from "@/lib/prisma";
 
-/** Minimal project list/create so stakeholders can be linked before full Projects CRUD. */
+const projectInclude = {
+  projectType: true,
+  organisation: { select: { id: true, name: true } },
+  product: { select: { id: true, name: true } },
+  _count: { select: { stakeholders: true, members: true, issues: true } },
+} as const;
+
 export async function GET() {
   try {
     const projects = await prisma.project.findMany({
       orderBy: { name: "asc" },
-      include: {
-        _count: { select: { stakeholders: true, members: true, issues: true } },
-      },
+      include: projectInclude,
     });
     return NextResponse.json(projects);
   } catch (error) {
@@ -35,12 +44,48 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Project key already exists" }, { status: 409 });
     }
 
+    const projectTypeId = emptyToNull(parsed.data.projectTypeId);
+    let mainRefKind: ProjectMainRefKindValue = "NONE";
+    if (projectTypeId) {
+      const projectType = await prisma.projectType.findUnique({ where: { id: projectTypeId } });
+      if (!projectType) {
+        return NextResponse.json({ error: "Project type not found" }, { status: 400 });
+      }
+      mainRefKind = projectType.mainRefKind as ProjectMainRefKindValue;
+    }
+
+    const refs = resolveProjectMainRefs({
+      mainRefKind,
+      organisationId: emptyToNull(parsed.data.organisationId),
+      productId: emptyToNull(parsed.data.productId),
+    });
+    if (refs.error) {
+      return NextResponse.json({ error: refs.error }, { status: 400 });
+    }
+
+    if (refs.organisationId) {
+      const org = await prisma.organisation.findUnique({ where: { id: refs.organisationId } });
+      if (!org) {
+        return NextResponse.json({ error: "Organisation not found" }, { status: 400 });
+      }
+    }
+    if (refs.productId) {
+      const product = await prisma.product.findUnique({ where: { id: refs.productId } });
+      if (!product) {
+        return NextResponse.json({ error: "Product not found" }, { status: 400 });
+      }
+    }
+
     const project = await prisma.project.create({
       data: {
         key,
         name: parsed.data.name,
         description: emptyToNull(parsed.data.description),
+        projectTypeId,
+        organisationId: refs.organisationId,
+        productId: refs.productId,
       },
+      include: projectInclude,
     });
 
     return NextResponse.json(project, { status: 201 });

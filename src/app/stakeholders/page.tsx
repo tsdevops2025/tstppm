@@ -4,6 +4,10 @@ import { EmptyState } from "@/components/form-controls";
 import { LoadingBlock } from "@/components/loading-block";
 import { PageHeader } from "@/components/page-header";
 import { getDb } from "@/lib/db";
+import {
+  stakeholderClassificationLabels,
+  type StakeholderClassificationValue,
+} from "@/lib/stakeholders";
 
 export const metadata = { title: "Stakeholders" };
 
@@ -35,6 +39,7 @@ async function StakeholdersTable() {
         <thead className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--muted)]">
           <tr>
             <th className="px-4 py-3 font-medium">Name</th>
+            <th className="px-4 py-3 font-medium">Classification</th>
             <th className="px-4 py-3 font-medium">Organisation</th>
             <th className="px-4 py-3 font-medium">Contact</th>
             <th className="px-4 py-3 font-medium">Projects</th>
@@ -47,6 +52,13 @@ async function StakeholdersTable() {
               <td className="px-4 py-3">
                 <div className="font-medium text-[var(--foreground)]">{person.name}</div>
                 {person.title ? <div className="text-[var(--muted)]">{person.title}</div> : null}
+              </td>
+              <td className="px-4 py-3 text-[var(--muted)]">
+                {
+                  stakeholderClassificationLabels[
+                    person.classification as StakeholderClassificationValue
+                  ]
+                }
               </td>
               <td className="px-4 py-3 text-[var(--muted)]">
                 {person.organisation ? (
@@ -86,7 +98,7 @@ export default function StakeholdersPage() {
     <section className="mx-auto max-w-5xl px-4 py-10">
       <PageHeader
         title="Stakeholders"
-        description="People and contacts who sponsor, buy, supply, or otherwise influence projects."
+        description="Identify people and contacts (internal or external). Link them to project registers for power/interest and engagement tracking."
         actions={
           <Link
             href="/stakeholders/new"

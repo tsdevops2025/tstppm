@@ -21,7 +21,7 @@ export default function NewStakeholderPage() {
     <section className="mx-auto max-w-5xl px-4 py-10">
       <PageHeader
         title="New stakeholder"
-        description="Add a person or contact. Optionally attach them to an organisation."
+        description="Identify a person or contact. Classify as internal or external and optionally attach an organisation."
         breadcrumb={[
           { href: "/stakeholders", label: "Stakeholders" },
           { href: "/stakeholders/new", label: "New" },

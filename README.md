@@ -75,19 +75,30 @@ Sessions are httpOnly signed cookies (`AUTH_SECRET`). Encrypt TOTP secrets at re
 
 Shared nav:
 
-`/portfolio` · `/projects` · `/organisations` · `/stakeholders` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
+`/portfolio` · `/projects` · `/products` · `/organisations` · `/stakeholders` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
 
-### Organisations & stakeholders
+### Organisations, products & stakeholders
 
-CRUD pages and APIs for organisations, people/contacts, and per-project stakeholder roles (sponsor, customer, vendor, partner, other):
+CRUD for organisations (with multi type tags), products, configurable project types, and PMI/PMBOK-style project stakeholder registers:
 
 | UI | API |
 | --- | --- |
-| `/organisations`, `/organisations/new`, `/organisations/[id]/edit` | `GET/POST /api/organisations`, `GET/PATCH/DELETE /api/organisations/[id]` |
+| `/organisations`, `/organisations/new`, `/organisations/[id]/edit`, `/organisations/tags` | `GET/POST /api/organisations`, `GET/PATCH/DELETE /api/organisations/[id]`, `GET/POST /api/organisation-tags`, `PATCH/DELETE /api/organisation-tags/[id]` |
+| `/products`, `/products/new`, `/products/[id]/edit` | `GET/POST /api/products`, `GET/PATCH/DELETE /api/products/[id]` |
+| `/project-types` | `GET/POST /api/project-types`, `GET/PATCH/DELETE /api/project-types/[id]` |
 | `/stakeholders`, `/stakeholders/new`, `/stakeholders/[id]/edit` | `GET/POST /api/stakeholders`, `GET/PATCH/DELETE /api/stakeholders/[id]` |
-| `/projects` (minimal create + list), `/projects/[projectId]/stakeholders` | `GET/POST /api/projects`, `GET/POST /api/projects/[projectId]/stakeholders`, `PATCH/DELETE /api/projects/[projectId]/stakeholders/[id]` |
+| `/projects` (create/list), `/projects/[projectId]/edit`, `/projects/[projectId]/stakeholders` (register) | `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/[projectId]`, `GET/POST /api/projects/[projectId]/stakeholders`, `PATCH/DELETE …/stakeholders/[id]` |
 
-Migration: `prisma/migrations/20261202070000_organisations_stakeholders` (applied automatically via `prisma migrate deploy` on Docker app start).
+**Project types (seeded, configurable):** Internal / Customer (main → organisation) · Product Development (main → product). Add more under `/project-types`.
+
+**Organisation tags (seeded):** Internal, Customer, Vendor, Partner, Regulatory — multiple tags per org.
+
+**Stakeholder register (PMBOK):** classification (internal/external), power/interest grid, engagement levels (unaware → leading), current vs desired engagement, strategy notes. Defaults seed TS Technologies + sample product `TSTPPM`.
+
+Migrations (Docker `prisma migrate deploy` on app start):
+
+- `prisma/migrations/20261202070000_organisations_stakeholders`
+- `prisma/migrations/20261202100000_project_types_products_pmi_stakeholders`
 
 ## Production notes (private Linux cloud)
 

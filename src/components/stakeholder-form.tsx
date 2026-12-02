@@ -12,6 +12,11 @@ import {
   TextSelect,
   TextTextarea,
 } from "@/components/form-controls";
+import {
+  STAKEHOLDER_CLASSIFICATIONS,
+  stakeholderClassificationLabels,
+  type StakeholderClassificationValue,
+} from "@/lib/stakeholders";
 
 export type StakeholderFormValues = {
   name: string;
@@ -19,6 +24,7 @@ export type StakeholderFormValues = {
   phone: string;
   title: string;
   notes: string;
+  classification: StakeholderClassificationValue;
   organisationId: string;
 };
 
@@ -37,6 +43,7 @@ const emptyValues: StakeholderFormValues = {
   phone: "",
   title: "",
   notes: "",
+  classification: "EXTERNAL",
   organisationId: "",
 };
 
@@ -108,7 +115,10 @@ export function StakeholderForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-xl space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5">
+    <form
+      onSubmit={onSubmit}
+      className="mx-auto max-w-xl space-y-4 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5"
+    >
       <div>
         <FieldLabel htmlFor="sh-name">Name</FieldLabel>
         <TextInput
@@ -125,7 +135,9 @@ export function StakeholderForm({
             id="sh-email"
             type="email"
             value={values.email}
-            onChange={(event) => setValues((current) => ({ ...current, email: event.target.value }))}
+            onChange={(event) =>
+              setValues((current) => ({ ...current, email: event.target.value }))
+            }
           />
         </div>
         <div>
@@ -133,17 +145,42 @@ export function StakeholderForm({
           <TextInput
             id="sh-phone"
             value={values.phone}
-            onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))}
+            onChange={(event) =>
+              setValues((current) => ({ ...current, phone: event.target.value }))
+            }
           />
         </div>
       </div>
-      <div>
-        <FieldLabel htmlFor="sh-title">Job title</FieldLabel>
-        <TextInput
-          id="sh-title"
-          value={values.title}
-          onChange={(event) => setValues((current) => ({ ...current, title: event.target.value }))}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <FieldLabel htmlFor="sh-title">Job title</FieldLabel>
+          <TextInput
+            id="sh-title"
+            value={values.title}
+            onChange={(event) =>
+              setValues((current) => ({ ...current, title: event.target.value }))
+            }
+          />
+        </div>
+        <div>
+          <FieldLabel htmlFor="sh-classification">Classification</FieldLabel>
+          <TextSelect
+            id="sh-classification"
+            value={values.classification}
+            onChange={(event) =>
+              setValues((current) => ({
+                ...current,
+                classification: event.target.value as StakeholderClassificationValue,
+              }))
+            }
+          >
+            {STAKEHOLDER_CLASSIFICATIONS.map((value) => (
+              <option key={value} value={value}>
+                {stakeholderClassificationLabels[value]}
+              </option>
+            ))}
+          </TextSelect>
+        </div>
       </div>
       <div>
         <FieldLabel htmlFor="sh-org">Organisation</FieldLabel>
@@ -163,7 +200,7 @@ export function StakeholderForm({
         </TextSelect>
       </div>
       <div>
-        <FieldLabel htmlFor="sh-notes">Notes</FieldLabel>
+        <FieldLabel htmlFor="sh-notes">Identification notes</FieldLabel>
         <TextTextarea
           id="sh-notes"
           rows={4}
@@ -176,7 +213,11 @@ export function StakeholderForm({
         <PrimaryButton type="submit" disabled={pending}>
           {pending ? "Saving…" : mode === "create" ? "Create stakeholder" : "Save changes"}
         </PrimaryButton>
-        <SecondaryButton type="button" disabled={pending} onClick={() => router.push("/stakeholders")}>
+        <SecondaryButton
+          type="button"
+          disabled={pending}
+          onClick={() => router.push("/stakeholders")}
+        >
           Cancel
         </SecondaryButton>
         {mode === "edit" ? (
