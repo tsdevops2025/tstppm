@@ -2,7 +2,7 @@ import { DodPanel } from "@/components/dod-panel";
 import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -37,7 +37,22 @@ export default async function QualityPage({ params }: PageProps) {
         active="quality"
       />
 
-      <DodPanel projectId={project.id} initialChecklists={checklists} />
+      <DodPanel
+        projectId={project.id}
+        initialChecklists={toClientJson(
+          checklists.map((checklist) => ({
+            id: checklist.id,
+            name: checklist.name,
+            description: checklist.description,
+            items: checklist.items.map((item) => ({
+              id: item.id,
+              text: item.text,
+              done: item.done,
+              sortOrder: item.sortOrder,
+            })),
+          })),
+        )}
+      />
 
       <RegisterPanel
         projectId={project.id}
@@ -48,7 +63,7 @@ export default async function QualityPage({ params }: PageProps) {
           { name: "result", label: "Result", placeholder: "pending" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={qaLogs as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(qaLogs)}
         columns={[
           { key: "title", label: "Title" },
           { key: "result", label: "Result" },
@@ -65,7 +80,7 @@ export default async function QualityPage({ params }: PageProps) {
           { name: "findings", label: "Findings", type: "textarea" },
           { name: "status", label: "Status", placeholder: "planned" },
         ]}
-        initialItems={audits as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(audits)}
         columns={[
           { key: "title", label: "Title" },
           { key: "status", label: "Status" },

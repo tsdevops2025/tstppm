@@ -76,7 +76,21 @@ export function buildWbsTree<T extends Omit<WbsTreeNode, "children">>(
 ): WbsTreeNode[] {
   const byId = new Map<string, WbsTreeNode>();
   for (const item of items) {
-    byId.set(item.id, { ...item, children: [] });
+    // Pick only serializable tree fields — Prisma rows also carry Date timestamps.
+    byId.set(item.id, {
+      id: item.id,
+      code: item.code,
+      name: item.name,
+      description: item.description,
+      dictionaryDef: item.dictionaryDef,
+      acceptanceCriteria: item.acceptanceCriteria,
+      responsibleRole: item.responsibleRole,
+      parentId: item.parentId,
+      sortOrder: item.sortOrder,
+      changeRequestId: item.changeRequestId,
+      milestoneId: item.milestoneId,
+      children: [],
+    });
   }
   const roots: WbsTreeNode[] = [];
   for (const node of byId.values()) {

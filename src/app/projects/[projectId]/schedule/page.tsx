@@ -2,7 +2,7 @@ import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { ScheduleWorkspace } from "@/components/schedule/schedule-workspace";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 import { loadScheduleBundle } from "@/lib/schedule/load";
 
 export const instant = false;
@@ -32,7 +32,7 @@ export default async function SchedulePage({ params }: PageProps) {
     id: m.id,
     name: m.name,
     description: m.description,
-    targetDate: m.targetDate,
+    targetDate: m.targetDate?.toISOString() ?? null,
     status: m.status,
     targetLabel: m.targetDate
       ? new Date(m.targetDate).toLocaleDateString("en-LK", {
@@ -69,7 +69,7 @@ export default async function SchedulePage({ params }: PageProps) {
           { name: "targetDate", label: "Target date", type: "datetime" },
           { name: "status", label: "Status", placeholder: "planned" },
         ]}
-        initialItems={milestoneRows as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(milestoneRows)}
         columns={[
           { key: "name", label: "Name" },
           { key: "targetLabel", label: "Target" },

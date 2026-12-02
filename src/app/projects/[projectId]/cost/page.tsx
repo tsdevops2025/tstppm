@@ -1,7 +1,7 @@
 import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -75,26 +75,19 @@ export default async function CostPage({ params }: PageProps) {
           },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={budgetLines.map((line) => ({
-          ...line,
-          amount: line.amount.toString(),
-        })) as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          budgetLines.map((line) => ({
+            ...line,
+            amount: line.amount.toString(),
+            amountLabel: `${money(line.amount.toString())} ${line.currency ?? ""}`.trim(),
+            wbs: line.wbsItem?.code ?? "—",
+          })),
+        )}
         columns={[
           { key: "name", label: "Name" },
-          {
-            key: "amount",
-            label: "Amount",
-            render: (item) => `${money(item.amount)} ${String(item.currency ?? "")}`,
-          },
+          { key: "amountLabel", label: "Amount" },
           { key: "category", label: "Category" },
-          {
-            key: "wbs",
-            label: "WBS",
-            render: (item) => {
-              const wbs = item.wbsItem as { code?: string } | null;
-              return wbs?.code ?? "—";
-            },
-          },
+          { key: "wbs", label: "WBS" },
         ]}
       />
 
@@ -109,17 +102,16 @@ export default async function CostPage({ params }: PageProps) {
           { name: "category", label: "Category" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={expenses.map((item) => ({
-          ...item,
-          amount: item.amount.toString(),
-        })) as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          expenses.map((item) => ({
+            ...item,
+            amount: item.amount.toString(),
+            amountLabel: `${money(item.amount.toString())} ${item.currency ?? ""}`.trim(),
+          })),
+        )}
         columns={[
           { key: "title", label: "Title" },
-          {
-            key: "amount",
-            label: "Amount",
-            render: (item) => `${money(item.amount)} ${String(item.currency ?? "")}`,
-          },
+          { key: "amountLabel", label: "Amount" },
           { key: "category", label: "Category" },
         ]}
       />
@@ -136,18 +128,17 @@ export default async function CostPage({ params }: PageProps) {
           { name: "status", label: "Status", placeholder: "logged" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={invoices.map((item) => ({
-          ...item,
-          amount: item.amount.toString(),
-        })) as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          invoices.map((item) => ({
+            ...item,
+            amount: item.amount.toString(),
+            amountLabel: `${money(item.amount.toString())} ${item.currency ?? ""}`.trim(),
+          })),
+        )}
         columns={[
           { key: "vendorName", label: "Vendor" },
           { key: "invoiceNo", label: "Invoice #" },
-          {
-            key: "amount",
-            label: "Amount",
-            render: (item) => `${money(item.amount)} ${String(item.currency ?? "")}`,
-          },
+          { key: "amountLabel", label: "Amount" },
           { key: "status", label: "Status" },
         ]}
       />

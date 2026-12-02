@@ -3,7 +3,7 @@ import { RegisterPanel } from "@/components/register-panel";
 import { TeamsPanel } from "@/components/teams-panel";
 import { getDb } from "@/lib/db";
 import { RACI_TYPES } from "@/lib/pmbok";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -74,10 +74,49 @@ export default async function ResourcesPage({ params }: PageProps) {
 
       <TeamsPanel
         projectId={project.id}
-        initialTeams={teams}
-        initialProjectSkills={projectSkills}
-        stakeholders={stakeholders}
-        allSkills={allSkills}
+        initialTeams={toClientJson(
+          teams.map((team) => ({
+            id: team.id,
+            name: team.name,
+            description: team.description,
+            members: team.members.map((member) => ({
+              id: member.id,
+              roleTitle: member.roleTitle,
+              allocationPct: member.allocationPct,
+              stakeholder: {
+                id: member.stakeholder.id,
+                name: member.stakeholder.name,
+                organisation: member.stakeholder.organisation,
+                skills: member.stakeholder.skills.map((link) => ({
+                  id: link.id,
+                  skill: { id: link.skill.id, name: link.skill.name },
+                })),
+              },
+            })),
+          })),
+        )}
+        initialProjectSkills={toClientJson(
+          projectSkills.map((item) => ({
+            id: item.id,
+            required: item.required,
+            source: item.source,
+            skill: { id: item.skill.id, name: item.skill.name },
+          })),
+        )}
+        stakeholders={toClientJson(
+          stakeholders.map((person) => ({
+            id: person.id,
+            name: person.name,
+            organisation: person.organisation,
+            skills: person.skills.map((link) => ({
+              id: link.id,
+              skill: { id: link.skill.id, name: link.skill.name },
+            })),
+          })),
+        )}
+        allSkills={toClientJson(
+          allSkills.map((skill) => ({ id: skill.id, name: skill.name })),
+        )}
       />
 
       <RegisterPanel
@@ -95,7 +134,7 @@ export default async function ResourcesPage({ params }: PageProps) {
           },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={raci as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(raci)}
         columns={[
           { key: "activity", label: "Activity" },
           { key: "roleOrPerson", label: "Role / person" },
@@ -114,7 +153,7 @@ export default async function ResourcesPage({ params }: PageProps) {
           { name: "allocatedHrs", label: "Allocated hrs", type: "number" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={capacity as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(capacity)}
         columns={[
           { key: "personName", label: "Person" },
           { key: "weekLabel", label: "Week" },
@@ -131,14 +170,15 @@ export default async function ResourcesPage({ params }: PageProps) {
           { name: "text", label: "Item", required: true },
           { name: "sortOrder", label: "Sort", type: "number" },
         ]}
-        initialItems={onboarding as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          onboarding.map((item) => ({
+            ...item,
+            doneLabel: item.done ? "Yes" : "No",
+          })),
+        )}
         columns={[
           { key: "text", label: "Item" },
-          {
-            key: "done",
-            label: "Done",
-            render: (item) => (item.done ? "Yes" : "No"),
-          },
+          { key: "doneLabel", label: "Done" },
         ]}
       />
     </section>

@@ -1,7 +1,7 @@
 import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -41,16 +41,17 @@ export default async function DocumentsPage({ params }: PageProps) {
           { name: "url", label: "URL / path" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={documents as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          documents.map((item) => ({
+            ...item,
+            checklistLabel: item.checklist ? "Yes" : "No",
+          })),
+        )}
         columns={[
           { key: "title", label: "Title" },
           { key: "category", label: "Category" },
           { key: "url", label: "URL" },
-          {
-            key: "checklist",
-            label: "Checklist?",
-            render: (item) => (item.checklist ? "Yes" : "No"),
-          },
+          { key: "checklistLabel", label: "Checklist?" },
         ]}
       />
     </section>

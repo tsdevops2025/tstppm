@@ -4,7 +4,7 @@ import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
 import { CHANGE_REQUEST_STATUSES } from "@/lib/pmbok";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -93,13 +93,14 @@ export default async function GovernancePage({ params }: PageProps) {
             })),
           },
         ]}
-        initialItems={changeRequests as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          changeRequests.map((item) => ({
+            ...item,
+            crNumber: `CR-${item.number}`,
+          })),
+        )}
         columns={[
-          {
-            key: "number",
-            label: "CR#",
-            render: (item) => `CR-${String(item.number)}`,
-          },
+          { key: "crNumber", label: "CR#" },
           { key: "title", label: "Title" },
           { key: "status", label: "Status" },
         ]}
@@ -115,7 +116,7 @@ export default async function GovernancePage({ params }: PageProps) {
           { name: "context", label: "Context", type: "textarea" },
           { name: "decidedBy", label: "Decided by" },
         ]}
-        initialItems={decisions as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(decisions)}
         columns={[
           { key: "title", label: "Title" },
           { key: "decision", label: "Decision" },
@@ -135,7 +136,7 @@ export default async function GovernancePage({ params }: PageProps) {
           { name: "contactEmail", label: "Email" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={escalations as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(escalations)}
         columns={[
           { key: "level", label: "Level" },
           { key: "trigger", label: "Trigger" },
@@ -146,11 +147,17 @@ export default async function GovernancePage({ params }: PageProps) {
 
       <BaselinesPanel
         projectId={project.id}
-        initialBaselines={baselines.map((item) => ({
-          ...item,
-          lockedAt: item.lockedAt?.toISOString() ?? null,
-          createdAt: item.createdAt.toISOString(),
-        }))}
+        initialBaselines={toClientJson(
+          baselines.map((item) => ({
+            id: item.id,
+            kind: item.kind,
+            name: item.name,
+            locked: item.locked,
+            lockedAt: item.lockedAt?.toISOString() ?? null,
+            notes: item.notes,
+            createdAt: item.createdAt.toISOString(),
+          })),
+        )}
       />
     </section>
   );

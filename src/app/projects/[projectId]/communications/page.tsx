@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -67,7 +67,7 @@ export default async function CommunicationsPage({ params }: PageProps) {
           { name: "owner", label: "Owner" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={comms as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(comms)}
         columns={[
           { key: "audience", label: "Audience" },
           { key: "channel", label: "Channel" },
@@ -87,7 +87,7 @@ export default async function CommunicationsPage({ params }: PageProps) {
           { name: "plans", label: "Plans", type: "textarea" },
           { name: "blockers", label: "Blockers", type: "textarea" },
         ]}
-        initialItems={weekly as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(weekly)}
         columns={[
           { key: "weekLabel", label: "Week" },
           { key: "summary", label: "Summary" },
