@@ -76,6 +76,12 @@ export async function POST(request: Request, context: RouteContext) {
       throw error;
     }
 
+    const teamId = emptyToNull(parsed.data.teamId);
+    if (teamId) {
+      const team = await prisma.team.findFirst({ where: { id: teamId, projectId } });
+      if (!team) return jsonError("Team not found", 400);
+    }
+
     const item = await prisma.wbsItem.create({
       data: {
         projectId,
@@ -89,6 +95,13 @@ export async function POST(request: Request, context: RouteContext) {
         responsibleRole: emptyToNull(parsed.data.responsibleRole),
         changeRequestId,
         milestoneId,
+        startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
+        endDate: parsed.data.endDate ? new Date(parsed.data.endDate) : null,
+        durationDays: parsed.data.durationDays ?? null,
+        scheduleMode: parsed.data.scheduleMode,
+        percentComplete: parsed.data.percentComplete,
+        assigneeName: emptyToNull(parsed.data.assigneeName),
+        teamId,
       },
     });
 
