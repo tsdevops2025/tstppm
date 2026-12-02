@@ -12,11 +12,29 @@ async function snapshotForKind(projectId: string, kind: "SCOPE" | "SCHEDULE" | "
     return { wbs: buildWbsTree(items), count: items.length };
   }
   if (kind === "SCHEDULE") {
-    const milestones = await prisma.milestone.findMany({
-      where: { projectId },
-      include: { dependsOn: true },
-    });
-    return { milestones, count: milestones.length };
+    const [milestones, wbs] = await Promise.all([
+      prisma.milestone.findMany({
+        where: { projectId },
+        include: { dependsOn: true },
+      }),
+      prisma.wbsItem.findMany({
+        where: { projectId },
+        include: { dependsOn: true },
+      }),
+    ]);
+    return {
+      milestones,
+      wbs: wbs.map((item) => ({
+        id: item.id,
+        code: item.code,
+        name: item.name,
+        startDate: item.startDate,
+        endDate: item.endDate,
+        scheduleMode: item.scheduleMode,
+        dependsOn: item.dependsOn,
+      })),
+      count: milestones.length + wbs.length,
+    };
   }
   const budgetLines = await prisma.budgetLine.findMany({ where: { projectId } });
   return {

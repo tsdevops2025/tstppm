@@ -456,6 +456,7 @@ export async function createRegister(
           mitigation: emptyToNull(d.mitigation),
           owner: emptyToNull(d.owner),
           status: d.status,
+          dueDate: parseOptionalDate(d.dueDate) ?? null,
         },
       });
     }
@@ -472,6 +473,7 @@ export async function createRegister(
           riskId: emptyToNull(d.riskId),
           wbsItemId: emptyToNull(d.wbsItemId),
           milestoneId: emptyToNull(d.milestoneId),
+          dueDate: parseOptionalDate(d.dueDate) ?? null,
         },
         include: { risk: { select: { id: true, title: true } } },
       });

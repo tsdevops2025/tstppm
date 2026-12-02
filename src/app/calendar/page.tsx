@@ -1,12 +1,23 @@
-import { PlaceholderPage } from "@/components/placeholder-page";
+import { ScheduleWorkspace } from "@/components/schedule/schedule-workspace";
+import { getDb } from "@/lib/db";
+import { loadScheduleBundle } from "@/lib/schedule/load";
+
+export const instant = false;
 
 export const metadata = { title: "Calendar" };
 
-export default function CalendarPage() {
+export default async function CalendarPage() {
+  const prisma = await getDb();
+  const bundle = await loadScheduleBundle(prisma);
+
   return (
-    <PlaceholderPage
-      title="Calendar"
-      description="Personal, team, and project calendars with cross-project member activity."
-    />
+    <section className="mx-auto max-w-[1400px] space-y-4 px-4 py-8">
+      <ScheduleWorkspace
+        initial={bundle}
+        defaultLens="calendar"
+        title="Calendar"
+        description="Month / week / day lens over the shared schedule — tasks, milestones, meetings, risk & issue dues, procurement — with Sri Lanka weekend/holiday shading."
+      />
+    </section>
   );
 }

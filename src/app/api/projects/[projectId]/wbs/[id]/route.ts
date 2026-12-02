@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { emptyToNull, wbsUpdateSchema } from "@/lib/pmbok";
+import { emptyToNull, parseOptionalDate, wbsUpdateSchema } from "@/lib/pmbok";
 import { jsonError } from "@/lib/project-api";
 import { prisma } from "@/lib/prisma";
 
@@ -28,6 +28,13 @@ export async function PATCH(request: Request, context: RouteContext) {
       if (!milestone) return jsonError("Milestone not found", 400);
     }
 
+    const teamId =
+      parsed.data.teamId === undefined ? undefined : emptyToNull(parsed.data.teamId);
+    if (teamId) {
+      const team = await prisma.team.findFirst({ where: { id: teamId, projectId } });
+      if (!team) return jsonError("Team not found", 400);
+    }
+
     const updated = await prisma.wbsItem.update({
       where: { id },
       data: {
@@ -50,6 +57,25 @@ export async function PATCH(request: Request, context: RouteContext) {
             : emptyToNull(parsed.data.responsibleRole),
         milestoneId,
         sortOrder: parsed.data.sortOrder,
+        startDate:
+          parsed.data.startDate === undefined
+            ? undefined
+            : (parseOptionalDate(parsed.data.startDate) ?? null),
+        endDate:
+          parsed.data.endDate === undefined
+            ? undefined
+            : (parseOptionalDate(parsed.data.endDate) ?? null),
+        durationDays:
+          parsed.data.durationDays === undefined
+            ? undefined
+            : parsed.data.durationDays,
+        scheduleMode: parsed.data.scheduleMode,
+        percentComplete: parsed.data.percentComplete,
+        assigneeName:
+          parsed.data.assigneeName === undefined
+            ? undefined
+            : emptyToNull(parsed.data.assigneeName),
+        teamId,
       },
     });
     return NextResponse.json(updated);
