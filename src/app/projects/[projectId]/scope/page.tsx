@@ -2,7 +2,7 @@ import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { WbsPanel } from "@/components/wbs-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 import { buildWbsTree, isScopeBaselineLocked } from "@/lib/wbs";
 
 export const instant = false;
@@ -56,7 +56,7 @@ export default async function ScopePage({ params }: PageProps) {
 
       <WbsPanel
         projectId={project.id}
-        initialTree={buildWbsTree(items)}
+        initialTree={toClientJson(buildWbsTree(items))}
         scopeLocked={scopeLocked}
         changeRequests={changeRequests}
         milestones={milestones}
@@ -86,20 +86,18 @@ export default async function ScopePage({ params }: PageProps) {
             ],
           },
         ]}
-        initialItems={requirements as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          requirements.map((item) => ({
+            ...item,
+            wbs: item.wbsItem ? `${item.wbsItem.code} ${item.wbsItem.name}` : "—",
+          })),
+        )}
         columns={[
           { key: "code", label: "Code" },
           { key: "title", label: "Title" },
           { key: "priority", label: "Priority" },
           { key: "status", label: "Status" },
-          {
-            key: "wbs",
-            label: "WBS",
-            render: (item) => {
-              const wbs = item.wbsItem as { code?: string; name?: string } | null;
-              return wbs ? `${wbs.code} ${wbs.name}` : "—";
-            },
-          },
+          { key: "wbs", label: "WBS" },
         ]}
       />
 
@@ -115,7 +113,7 @@ export default async function ScopePage({ params }: PageProps) {
           { name: "status", label: "Status", placeholder: "pending" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={acceptance as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(acceptance)}
         columns={[
           { key: "title", label: "Title" },
           { key: "deliverable", label: "Deliverable" },

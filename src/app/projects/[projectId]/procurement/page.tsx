@@ -2,7 +2,7 @@ import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { SowPoPanel } from "@/components/sow-po-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -56,7 +56,7 @@ export default async function ProcurementPage({ params }: PageProps) {
           { name: "phone", label: "Phone" },
           { name: "notes", label: "Notes", type: "textarea" },
         ]}
-        initialItems={vendors as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(vendors)}
         columns={[
           { key: "name", label: "Name" },
           { key: "contact", label: "Contact" },
@@ -67,14 +67,27 @@ export default async function ProcurementPage({ params }: PageProps) {
       <SowPoPanel
         projectId={project.id}
         vendors={vendors.map((vendor) => ({ id: vendor.id, name: vendor.name }))}
-        initialSows={sows.map((sow) => ({
-          ...sow,
-          value: sow.value?.toString() ?? null,
-        }))}
-        initialOrders={orders.map((order) => ({
-          ...order,
-          amount: order.amount?.toString() ?? null,
-        }))}
+        initialSows={toClientJson(
+          sows.map((sow) => ({
+            id: sow.id,
+            title: sow.title,
+            status: sow.status,
+            value: sow.value?.toString() ?? null,
+            currency: sow.currency,
+            vendor: sow.vendor,
+          })),
+        )}
+        initialOrders={toClientJson(
+          orders.map((order) => ({
+            id: order.id,
+            poNumber: order.poNumber,
+            description: order.description,
+            amount: order.amount?.toString() ?? null,
+            currency: order.currency,
+            status: order.status,
+            vendor: order.vendor,
+          })),
+        )}
       />
     </section>
   );

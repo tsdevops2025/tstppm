@@ -3,7 +3,7 @@ import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
 import { PROB_IMPACTS, RISK_STATUSES } from "@/lib/pmbok";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -80,7 +80,7 @@ export default async function RisksPage({ params }: PageProps) {
             options: RISK_STATUSES.map((status) => ({ value: status, label: status })),
           },
         ]}
-        initialItems={risks as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(risks)}
         columns={[
           { key: "title", label: "Title" },
           { key: "probability", label: "P" },
@@ -92,7 +92,7 @@ export default async function RisksPage({ params }: PageProps) {
 
       <IssueLogPanel
         projectId={project.id}
-        initialItems={issueLogs as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(issueLogs)}
         wbsOptions={wbsItems.map((item) => ({
           value: item.id,
           label: `${item.code} — ${item.name}`,

@@ -1,7 +1,7 @@
 import { ProjectHubNav } from "@/components/project-hub-nav";
 import { RegisterPanel } from "@/components/register-panel";
 import { getDb } from "@/lib/db";
-import { loadProjectOr404 } from "@/lib/project-hub";
+import { loadProjectOr404, toClientJson } from "@/lib/project-hub";
 
 export const instant = false;
 
@@ -44,26 +44,20 @@ export default async function SchedulePage({ params }: PageProps) {
           { name: "targetDate", label: "Target date", type: "datetime" },
           { name: "status", label: "Status", placeholder: "planned" },
         ]}
-        initialItems={milestones as unknown as Record<string, unknown>[]}
+        initialItems={toClientJson(
+          milestones.map((item) => ({
+            ...item,
+            targetDateLabel: item.targetDate
+              ? item.targetDate.toLocaleDateString()
+              : "—",
+            depsCount: String(item.dependsOn.length),
+          })),
+        )}
         columns={[
           { key: "name", label: "Name" },
-          {
-            key: "targetDate",
-            label: "Target",
-            render: (item) =>
-              item.targetDate
-                ? new Date(String(item.targetDate)).toLocaleDateString()
-                : "—",
-          },
+          { key: "targetDateLabel", label: "Target" },
           { key: "status", label: "Status" },
-          {
-            key: "deps",
-            label: "Deps",
-            render: (item) => {
-              const deps = item.dependsOn as unknown[] | undefined;
-              return deps?.length ? String(deps.length) : "0";
-            },
-          },
+          { key: "depsCount", label: "Deps" },
         ]}
       />
     </section>
