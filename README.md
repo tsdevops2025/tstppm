@@ -75,7 +75,7 @@ Sessions are httpOnly signed cookies (`AUTH_SECRET`). Encrypt TOTP secrets at re
 
 Shared nav:
 
-`/portfolio` · `/projects` · `/products` · `/organisations` · `/stakeholders` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
+`/portfolio` · `/projects` · `/products` · `/organisations` · `/stakeholders` · `/skills` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
 
 ### Organisations, products & stakeholders
 
@@ -86,7 +86,8 @@ CRUD for organisations (with multi type tags), products, configurable project ty
 | `/organisations`, `/organisations/new`, `/organisations/[id]/edit`, `/organisations/tags` | `GET/POST /api/organisations`, `GET/PATCH/DELETE /api/organisations/[id]`, `GET/POST /api/organisation-tags`, `PATCH/DELETE /api/organisation-tags/[id]` |
 | `/products`, `/products/new`, `/products/[id]/edit` | `GET/POST /api/products`, `GET/PATCH/DELETE /api/products/[id]` |
 | `/project-types` | `GET/POST /api/project-types`, `GET/PATCH/DELETE /api/project-types/[id]` |
-| `/stakeholders`, `/stakeholders/new`, `/stakeholders/[id]/edit` | `GET/POST /api/stakeholders`, `GET/PATCH/DELETE /api/stakeholders/[id]` |
+| `/stakeholders`, `/stakeholders/new`, `/stakeholders/[id]/edit` (incl. skills) | `GET/POST /api/stakeholders`, `GET/PATCH/DELETE /api/stakeholders/[id]`, `GET/POST /api/stakeholders/[id]/skills` |
+| `/skills` | `GET/POST /api/skills`, `PATCH/DELETE /api/skills/[id]` |
 | `/projects` (create/list), `/projects/[projectId]/edit`, `/projects/[projectId]/stakeholders` (register) | `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/[projectId]`, `GET/POST /api/projects/[projectId]/stakeholders`, `PATCH/DELETE …/stakeholders/[id]` |
 
 **Project types (seeded, configurable):** Internal / Customer (main → organisation) · Product Development (main → product). Add more under `/project-types`.
@@ -95,10 +96,47 @@ CRUD for organisations (with multi type tags), products, configurable project ty
 
 **Stakeholder register (PMBOK):** classification (internal/external), power/interest grid, engagement levels (unaware → leading), current vs desired engagement, strategy notes. Defaults seed TS Technologies + sample product `TSTPPM`.
 
+### Project hub · teams, WBS & nine PMBOK areas
+
+Each project has a hub at `/projects/[projectId]` with navigation across nine knowledge areas plus a documents board:
+
+| Area | Path | v1 contents |
+| --- | --- | --- |
+| Overview | `/projects/[id]` | Counts + area cards |
+| Governance & Integration | `…/governance` | Charter, change requests, decision log, escalation matrix, baselines |
+| Scope & Deliverables | `…/scope` | WBS tree (create/decompose/dictionary), requirements, acceptance sign-off |
+| Schedule & Milestones | `…/schedule` | Milestones + dependency stubs (Gantt later) |
+| Cost & Budget | `…/cost` | Budget lines, expense stubs, invoice log |
+| Quality | `…/quality` | DoD checklists, QA/test logs, audit stubs |
+| Resources & Team | `…/resources` | Teams from stakeholders, project skills, RACI, capacity, onboarding |
+| Communications | `…/communications` | Link to stakeholder register, comms plan, weekly status stubs |
+| Risk & Issues | `…/risks` | Risk register; issue/blocker log with promote→risk |
+| Procurement | `…/procurement` | Vendors, SOWs, PO/delivery stubs |
+| Documents | `…/documents` | Document/checklist board stubs |
+
+**Teams & skills:** Stakeholders hold skills (`StakeholderSkill`). Creating a team and adding a member upserts those skills onto `ProjectSkill` for the project.
+
+**WBS:** Numbered hierarchy (1, 1.1, …), noun-oriented deliverables, dictionary fields. When a **scope baseline is locked**, new WBS items require a change request (scope-creep guard).
+
+**Baselines (v1):** Scope / schedule / cost snapshots with lock. Multi-lens views and richer cross-links deferred.
+
+Key APIs:
+
+| Resource | API |
+| --- | --- |
+| Teams / members | `GET/POST /api/projects/[id]/teams`, `…/teams/[teamId]/members` |
+| Project skills | `GET/POST /api/projects/[id]/skills` |
+| WBS | `GET/POST /api/projects/[id]/wbs`, `PATCH/DELETE …/wbs/[id]` |
+| Charter / baselines | `GET/PUT …/charter`, `GET/POST …/baselines`, `POST …/baselines/[id]/lock` |
+| Registers (CRUD stubs) | `GET/POST …/registers/[kind]`, `DELETE …/registers/[kind]/[id]` |
+| DoD / SOW / PO / promote | `…/dod`, `…/sows`, `…/purchase-orders`, `…/issue-logs/[id]/promote` |
+| Cross-links | `GET/POST …/cross-links` |
+
 Migrations (Docker `prisma migrate deploy` on app start):
 
 - `prisma/migrations/20261202070000_organisations_stakeholders`
 - `prisma/migrations/20261202100000_project_types_products_pmi_stakeholders`
+- `prisma/migrations/20261202140000_teams_wbs_pmbok_areas`
 
 ## Production notes (private Linux cloud)
 
