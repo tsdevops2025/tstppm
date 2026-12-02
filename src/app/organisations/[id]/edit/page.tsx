@@ -14,14 +14,23 @@ type PageProps = {
 async function EditOrganisationContent({ params }: PageProps) {
   const { id } = await params;
   const prisma = await getDb();
-  const organisation = await prisma.organisation.findUnique({ where: { id } });
+  const [organisation, tags] = await Promise.all([
+    prisma.organisation.findUnique({
+      where: { id },
+      include: { typeTags: true },
+    }),
+    prisma.organisationTypeTag.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
+  ]);
   if (!organisation) notFound();
 
   return (
     <>
       <PageHeader
         title={`Edit ${organisation.name}`}
-        description="Update organisation details or remove it from the directory."
+        description="Update organisation details, type tags, or remove it from the directory."
         breadcrumb={[
           { href: "/organisations", label: "Organisations" },
           { href: `/organisations/${organisation.id}/edit`, label: organisation.name },
@@ -30,10 +39,12 @@ async function EditOrganisationContent({ params }: PageProps) {
       <OrganisationForm
         mode="edit"
         organisationId={organisation.id}
+        tags={tags}
         initialValues={{
           name: organisation.name,
           description: organisation.description ?? "",
           website: organisation.website ?? "",
+          tagIds: organisation.typeTags.map((link) => link.tagId),
         }}
       />
     </>

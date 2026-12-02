@@ -7,6 +7,14 @@ import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ projectId: string; id: string }> };
 
+const linkInclude = {
+  stakeholder: {
+    include: {
+      organisation: { select: { id: true, name: true } },
+    },
+  },
+} as const;
+
 export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { projectId, id } = await context.params;
@@ -34,14 +42,16 @@ export async function PATCH(request: Request, context: RouteContext) {
           parsed.data.notes === undefined
             ? undefined
             : emptyToNull(parsed.data.notes),
+        power: parsed.data.power,
+        interest: parsed.data.interest,
+        currentEngagement: parsed.data.currentEngagement,
+        desiredEngagement: parsed.data.desiredEngagement,
+        strategy:
+          parsed.data.strategy === undefined
+            ? undefined
+            : emptyToNull(parsed.data.strategy),
       },
-      include: {
-        stakeholder: {
-          include: {
-            organisation: { select: { id: true, name: true } },
-          },
-        },
-      },
+      include: linkInclude,
     });
 
     return NextResponse.json(link);

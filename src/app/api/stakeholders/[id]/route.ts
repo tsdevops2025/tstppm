@@ -62,6 +62,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         phone: emptyToNull(parsed.data.phone),
         title: emptyToNull(parsed.data.title),
         notes: emptyToNull(parsed.data.notes),
+        classification: parsed.data.classification,
         organisationId,
       },
       include: {

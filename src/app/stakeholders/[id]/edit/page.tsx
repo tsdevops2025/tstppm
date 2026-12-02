@@ -4,6 +4,7 @@ import { LoadingBlock } from "@/components/loading-block";
 import { PageHeader } from "@/components/page-header";
 import { StakeholderForm } from "@/components/stakeholder-form";
 import { getDb } from "@/lib/db";
+import type { StakeholderClassificationValue } from "@/lib/stakeholders";
 
 export const metadata = { title: "Edit stakeholder" };
 
@@ -28,7 +29,7 @@ async function EditStakeholderContent({ params }: PageProps) {
     <>
       <PageHeader
         title={`Edit ${stakeholder.name}`}
-        description="Update contact details, organisation link, or remove this stakeholder."
+        description="Update identification details, classification, organisation link, or remove this stakeholder."
         breadcrumb={[
           { href: "/stakeholders", label: "Stakeholders" },
           { href: `/stakeholders/${stakeholder.id}/edit`, label: stakeholder.name },
@@ -44,6 +45,7 @@ async function EditStakeholderContent({ params }: PageProps) {
           phone: stakeholder.phone ?? "",
           title: stakeholder.title ?? "",
           notes: stakeholder.notes ?? "",
+          classification: stakeholder.classification as StakeholderClassificationValue,
           organisationId: stakeholder.organisationId ?? "",
         }}
       />

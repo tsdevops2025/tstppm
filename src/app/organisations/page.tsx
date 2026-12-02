@@ -11,7 +11,10 @@ async function OrganisationsTable() {
   const prisma = await getDb();
   const organisations = await prisma.organisation.findMany({
     orderBy: { name: "asc" },
-    include: { _count: { select: { stakeholders: true } } },
+    include: {
+      typeTags: { include: { tag: true } },
+      _count: { select: { stakeholders: true } },
+    },
   });
 
   if (organisations.length === 0) {
@@ -32,6 +35,7 @@ async function OrganisationsTable() {
         <thead className="border-b border-[var(--border)] bg-[var(--surface-hover)] text-[var(--muted)]">
           <tr>
             <th className="px-4 py-3 font-medium">Name</th>
+            <th className="px-4 py-3 font-medium">Type tags</th>
             <th className="px-4 py-3 font-medium">Website</th>
             <th className="px-4 py-3 font-medium">Stakeholders</th>
             <th className="px-4 py-3 font-medium">Actions</th>
@@ -45,6 +49,22 @@ async function OrganisationsTable() {
                 {org.description ? (
                   <div className="mt-0.5 line-clamp-1 text-[var(--muted)]">{org.description}</div>
                 ) : null}
+              </td>
+              <td className="px-4 py-3">
+                {org.typeTags.length === 0 ? (
+                  <span className="text-[var(--muted)]">—</span>
+                ) : (
+                  <div className="flex flex-wrap gap-1">
+                    {org.typeTags.map((link) => (
+                      <span
+                        key={link.tagId}
+                        className="rounded border border-[var(--border)] px-2 py-0.5 text-xs text-[var(--muted)]"
+                      >
+                        {link.tag.name}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </td>
               <td className="px-4 py-3 text-[var(--muted)]">
                 {org.website ? (
@@ -82,14 +102,22 @@ export default function OrganisationsPage() {
     <section className="mx-auto max-w-5xl px-4 py-10">
       <PageHeader
         title="Organisations"
-        description="Companies and groups that own or influence projects — customers, vendors, and partners."
+        description="Companies and groups that own or influence projects — customers, vendors, partners, and internal orgs. Assign multiple type tags per organisation."
         actions={
-          <Link
-            href="/organisations/new"
-            className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-          >
-            New organisation
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/organisations/tags"
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] hover:bg-[var(--surface-hover)]"
+            >
+              Manage tags
+            </Link>
+            <Link
+              href="/organisations/new"
+              className="rounded-md bg-[var(--brand)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+            >
+              New organisation
+            </Link>
+          </div>
         }
       />
       <Suspense fallback={<LoadingBlock label="Loading organisations…" />}>

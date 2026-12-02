@@ -4,15 +4,18 @@ import { prisma } from "@/lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
+const organisationInclude = {
+  typeTags: { include: { tag: true } },
+  stakeholders: { orderBy: { name: "asc" as const } },
+  _count: { select: { stakeholders: true, products: true, projects: true } },
+};
+
 export async function GET(_request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const organisation = await prisma.organisation.findUnique({
       where: { id },
-      include: {
-        stakeholders: { orderBy: { name: "asc" } },
-        _count: { select: { stakeholders: true } },
-      },
+      include: organisationInclude,
     });
     if (!organisation) {
       return NextResponse.json({ error: "Organisation not found" }, { status: 404 });
@@ -41,13 +44,31 @@ export async function PATCH(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Organisation not found" }, { status: 404 });
     }
 
-    const organisation = await prisma.organisation.update({
-      where: { id },
-      data: {
-        name: parsed.data.name,
-        description: emptyToNull(parsed.data.description),
-        website: emptyToNull(parsed.data.website),
-      },
+    const tagIds = parsed.data.tagIds ?? [];
+    if (tagIds.length > 0) {
+      const tags = await prisma.organisationTypeTag.findMany({
+        where: { id: { in: tagIds } },
+        select: { id: true },
+      });
+      if (tags.length !== tagIds.length) {
+        return NextResponse.json({ error: "One or more organisation tags were not found" }, { status: 400 });
+      }
+    }
+
+    const organisation = await prisma.$transaction(async (tx) => {
+      await tx.organisationTypeTagLink.deleteMany({ where: { organisationId: id } });
+      return tx.organisation.update({
+        where: { id },
+        data: {
+          name: parsed.data.name,
+          description: emptyToNull(parsed.data.description),
+          website: emptyToNull(parsed.data.website),
+          typeTags: {
+            create: tagIds.map((tagId) => ({ tagId })),
+          },
+        },
+        include: organisationInclude,
+      });
     });
 
     return NextResponse.json(organisation);

@@ -48,6 +48,7 @@ export async function POST(request: Request) {
         phone: emptyToNull(parsed.data.phone),
         title: emptyToNull(parsed.data.title),
         notes: emptyToNull(parsed.data.notes),
+        classification: parsed.data.classification,
         organisationId,
       },
       include: {
