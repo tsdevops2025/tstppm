@@ -161,15 +161,29 @@ export const projectStakeholderUpdateSchema = z.object({
   strategy: z.string().trim().max(4000).optional().nullable(),
 });
 
+/** Portfolio keys: uppercase start, letters/digits, optional hyphen segments (e.g. NDB-SIGNAGE-UPGRADE-UAT). */
+export const PROJECT_KEY_MAX = 64;
+export const PROJECT_KEY_PATTERN = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*$/;
+export const PROJECT_KEY_HINT =
+  "2–64 chars: uppercase letters/numbers, hyphens between segments (e.g. NDB-SIGNAGE-UAT)";
+
+const projectKeySchema = z
+  .string()
+  .trim()
+  .min(2, "Key must be at least 2 characters")
+  .max(PROJECT_KEY_MAX, `Key must be at most ${PROJECT_KEY_MAX} characters`)
+  .regex(PROJECT_KEY_PATTERN, PROJECT_KEY_HINT);
+
+/** Empty string from forms is treated as omitted/null. */
+const optionalDescription = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z.string().trim().max(2000).optional().nullable(),
+);
+
 export const projectCreateSchema = z.object({
-  key: z
-    .string()
-    .trim()
-    .min(2)
-    .max(12)
-    .regex(/^[A-Z][A-Z0-9]*$/, "Key must be uppercase letters/numbers"),
+  key: projectKeySchema,
   name: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(2000).optional().nullable(),
+  description: optionalDescription,
   projectTypeId: optionalId,
   organisationId: optionalId,
   productId: optionalId,
@@ -177,7 +191,7 @@ export const projectCreateSchema = z.object({
 
 export const projectUpdateSchema = z.object({
   name: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(2000).optional().nullable(),
+  description: optionalDescription,
   projectTypeId: optionalId,
   organisationId: optionalId,
   productId: optionalId,
@@ -187,6 +201,25 @@ export function emptyToNull(value: string | null | undefined): string | null {
   if (value == null) return null;
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
+}
+
+type FlattenedZodError = {
+  formErrors: string[];
+  fieldErrors: Record<string, string[] | undefined>;
+};
+
+/** Build a single user-facing message from Zod flatten() output. */
+export function formatValidationError(
+  fallback: string,
+  details?: FlattenedZodError | null,
+): string {
+  if (!details) return fallback;
+  const fieldParts = Object.entries(details.fieldErrors).flatMap(([field, messages]) =>
+    (messages ?? []).map((message) => `${field}: ${message}`),
+  );
+  const parts = [...details.formErrors, ...fieldParts];
+  if (parts.length === 0) return fallback;
+  return parts.join("; ");
 }
 
 export function slugify(value: string): string {

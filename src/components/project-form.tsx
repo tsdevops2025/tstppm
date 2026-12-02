@@ -12,7 +12,12 @@ import {
   TextSelect,
   TextTextarea,
 } from "@/components/form-controls";
-import type { ProjectMainRefKindValue } from "@/lib/stakeholders";
+import {
+  formatValidationError,
+  PROJECT_KEY_HINT,
+  PROJECT_KEY_MAX,
+  type ProjectMainRefKindValue,
+} from "@/lib/stakeholders";
 
 export type ProjectTypeOption = {
   id: string;
@@ -84,13 +89,22 @@ export function ProjectForm({
 
     try {
       const payload = {
-        name: values.name,
-        description: values.description,
+        name: values.name.trim(),
+        description: values.description.trim() === "" ? null : values.description.trim(),
         projectTypeId: values.projectTypeId || null,
         organisationId: mainRefKind === "ORGANISATION" ? values.organisationId || null : null,
         productId: mainRefKind === "PRODUCT" ? values.productId || null : null,
-        ...(mode === "create" ? { key: values.key.toUpperCase() } : {}),
+        ...(mode === "create" ? { key: values.key.toUpperCase().trim() } : {}),
       };
+
+      if (mainRefKind === "ORGANISATION" && !payload.organisationId) {
+        setError("Select a customer / main organisation for this project type");
+        return;
+      }
+      if (mainRefKind === "PRODUCT" && !payload.productId) {
+        setError("Select a product for this project type");
+        return;
+      }
 
       const response = await fetch(
         mode === "create" ? "/api/projects" : `/api/projects/${projectId}`,
@@ -102,7 +116,9 @@ export function ProjectForm({
       );
       const data = await response.json();
       if (!response.ok) {
-        setError(data.error ?? "Save failed");
+        setError(
+          formatValidationError(data.error ?? "Save failed", data.details ?? null),
+        );
         return;
       }
 
@@ -145,7 +161,8 @@ export function ProjectForm({
             <TextInput
               id="project-key"
               required
-              placeholder="ALPHA"
+              maxLength={PROJECT_KEY_MAX}
+              placeholder="NDB-SIGNAGE-UAT"
               value={values.key}
               onChange={(event) =>
                 setValues((current) => ({
@@ -154,6 +171,7 @@ export function ProjectForm({
                 }))
               }
             />
+            <p className="mt-1 text-xs text-[var(--muted)]">{PROJECT_KEY_HINT}</p>
           </div>
         ) : null}
         <div className={mode === "edit" ? "sm:col-span-2" : undefined}>
@@ -251,10 +269,11 @@ export function ProjectForm({
       ) : null}
 
       <div>
-        <FieldLabel htmlFor="project-description">Description</FieldLabel>
+        <FieldLabel htmlFor="project-description">Description (optional)</FieldLabel>
         <TextTextarea
           id="project-description"
           rows={3}
+          placeholder="Optional summary"
           value={values.description}
           onChange={(event) =>
             setValues((current) => ({ ...current, description: event.target.value }))

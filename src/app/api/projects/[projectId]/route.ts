@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   emptyToNull,
+  formatValidationError,
   projectUpdateSchema,
   resolveProjectMainRefs,
   type ProjectMainRefKindValue,
@@ -39,8 +40,12 @@ export async function PATCH(request: Request, context: RouteContext) {
     const json = await request.json();
     const parsed = projectUpdateSchema.safeParse(json);
     if (!parsed.success) {
+      const details = parsed.error.flatten();
       return NextResponse.json(
-        { error: "Invalid project payload", details: parsed.error.flatten() },
+        {
+          error: formatValidationError("Invalid project payload", details),
+          details,
+        },
         { status: 400 },
       );
     }
