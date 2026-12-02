@@ -5,7 +5,7 @@ type ProjectHubNavProps = {
   projectId: string;
   projectKey: string;
   projectName: string;
-  active?: PmbokAreaSlug | "overview" | "documents";
+  active?: PmbokAreaSlug | "overview" | "documents" | "dashboards";
 };
 
 export function ProjectHubNav({
@@ -23,6 +23,7 @@ export function ProjectHubNav({
       key: area.slug,
     })),
     { href: `${base}/documents`, label: "Documents", key: "documents" },
+    { href: `${base}/dashboards`, label: "Dashboards", key: "dashboards" },
   ];
 
   return (

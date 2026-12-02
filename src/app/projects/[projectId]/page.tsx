@@ -58,6 +58,12 @@ export default async function ProjectHubPage({ params }: PageProps) {
         >
           Stakeholder register
         </Link>
+        <Link
+          href={`/projects/${project.id}/dashboards`}
+          className="text-[var(--brand)] hover:underline"
+        >
+          Dashboards
+        </Link>
       </div>
 
       <p className="mb-8 max-w-3xl text-[var(--muted)]">

@@ -92,6 +92,7 @@ model Portfolio {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   projects    Project[]
+  dashboards  Dashboard[]
 }
 
 /// Configurable project types (seeded: Internal, Customer, Product Development).
@@ -177,6 +178,7 @@ model Project {
   crossLinks        CrossLink[]
   meetings          ScheduleMeeting[]
   savedScheduleViews SavedScheduleView[]
+  dashboards        Dashboard[]
 
   @@index([projectTypeId])
   @@index([organisationId])
@@ -1074,4 +1076,134 @@ model CrossLink {
 
   @@unique([projectId, fromType, fromId, toType, toId])
   @@index([projectId])
+}
+
+// ---------------------------------------------------------------------------
+// Analytics · dashboards, widgets, snapshots, digest stubs
+// ---------------------------------------------------------------------------
+
+enum DashboardScope {
+  GLOBAL
+  PORTFOLIO
+  PROJECT
+}
+
+enum DashboardRoleTemplate {
+  EXEC
+  PM
+  TEAM_LEAD
+  CUSTOM
+}
+
+enum WidgetType {
+  RAG_HEALTH
+  CR_BASELINE_DRIFT
+  WBS_COMPLETION
+  BURN_CHART
+  CFD
+  EVM
+  MILESTONE_COUNTDOWN
+  BUDGET_ACTUALS
+  VENDOR_SPEND
+  RISK_HEATMAP
+  ISSUE_AGING
+  WORKLOAD_HEATMAP
+  NARRATIVE
+  VELOCITY
+}
+
+enum DigestCadence {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+enum DigestChannel {
+  EMAIL
+  PDF
+  CSV
+}
+
+model Dashboard {
+  id           String                 @id @default(cuid())
+  name         String
+  description  String?
+  scope        DashboardScope         @default(PROJECT)
+  projectId    String?
+  portfolioId  String?
+  roleTemplate DashboardRoleTemplate  @default(CUSTOM)
+  isTemplate   Boolean                @default(false)
+  /// CSS-grid column count for the builder canvas
+  layoutCols   Int                    @default(12)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  project   Project?            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  portfolio Portfolio?          @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  widgets   DashboardWidget[]
+  snapshots DashboardSnapshot[]
+  digests   DashboardDigest[]
+
+  @@index([projectId])
+  @@index([portfolioId])
+  @@index([scope, isTemplate])
+  @@index([roleTemplate])
+}
+
+model DashboardWidget {
+  id          String     @id @default(cuid())
+  dashboardId String
+  widgetType  WidgetType
+  title       String
+  /// Optional PMBOK / thematic group label for the builder
+  groupKey    String?
+  /// Grid placement (1-based CSS grid)
+  x           Int        @default(1)
+  y           Int        @default(1)
+  w           Int        @default(4)
+  h           Int        @default(3)
+  /// Widget-specific options (thresholds, chart mode, filters, …)
+  config      Json?
+  /// Free-text narrative block body (also used for NARRATIVE widgets)
+  narrative   String?
+  sortOrder   Int        @default(0)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([dashboardId, sortOrder])
+  @@index([widgetType])
+}
+
+model DashboardSnapshot {
+  id          String   @id @default(cuid())
+  dashboardId String
+  label       String?
+  capturedAt  DateTime @default(now())
+  /// Frozen metrics payload for historical compare
+  payload     Json
+  createdAt   DateTime @default(now())
+
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([dashboardId, capturedAt])
+}
+
+/// Scheduled digest / export hooks (v1 stubs — no real email/PDF pipeline yet).
+model DashboardDigest {
+  id          String        @id @default(cuid())
+  dashboardId String
+  cadence     DigestCadence @default(WEEKLY)
+  channel     DigestChannel @default(EMAIL)
+  target      String?
+  enabled     Boolean       @default(false)
+  lastRunAt   DateTime?
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  dashboard Dashboard @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+
+  @@index([dashboardId])
 }

@@ -113,6 +113,7 @@ Each project has a hub at `/projects/[projectId]` with navigation across nine kn
 | Risk & Issues | `…/risks` | Risk register; issue/blocker log with promote→risk |
 | Procurement | `…/procurement` | Vendors, SOWs, PO/delivery stubs |
 | Documents | `…/documents` | Document/checklist board stubs |
+| Dashboards | `…/dashboards` | Project analytics boards (templates + live widgets) |
 
 **Teams & skills:** Stakeholders hold skills (`StakeholderSkill`). Creating a team and adding a member upserts those skills onto `ProjectSkill` for the project.
 
@@ -149,11 +150,27 @@ Key APIs:
 | DoD / SOW / PO / promote | `…/dod`, `…/sows`, `…/purchase-orders`, `…/issue-logs/[id]/promote` |
 | Cross-links | `GET/POST …/cross-links` |
 
+### Analytics & custom dashboards
+
+Widget-based drill-down over live WBS / schedule / issues / risks / costs / resources:
+
+| UI | API |
+| --- | --- |
+| `/dashboards`, `/dashboards/[id]` | `GET/POST /api/dashboards`, `GET/PATCH/DELETE /api/dashboards/[id]` |
+| `/projects/[id]/dashboards`, `…/dashboards/[dashboardId]` | Widgets: `…/widgets`, layout `PUT …/layout`, metrics `GET …/metrics` |
+| Role templates (Exec / PM / Team lead) auto-seeded | Snapshots `…/snapshots`, digest stubs `…/digests`, export stubs `POST …/export` (PDF/CSV/email), `POST /api/dashboards/seed`, portfolio metrics `GET /api/metrics` |
+
+**Out-of-box widgets (PMBOK-grouped):** RAG health · CR & baseline drift · WBS completion · burn-up/burndown · CFD · EVM (SPI/SV/slippage) · milestone countdown · budget vs actuals / EAC-ETC / CPI · vendor spend · 5×5 risk heatmap · issue aging / MTTR / blocked WBS · workload utilization · velocity · narrative blocks.
+
+**Builder:** drag-reorder grid, resize, group labels, role templates, project cross-filter, historical snapshots, scheduled digest/export stubs.
+
 Migrations (Docker `prisma migrate deploy` on app start):
 
 - `prisma/migrations/20261202070000_organisations_stakeholders`
 - `prisma/migrations/20261202100000_project_types_products_pmi_stakeholders`
 - `prisma/migrations/20261202140000_teams_wbs_pmbok_areas`
+- `prisma/migrations/20261202180000_gantt_calendar_schedule`
+- `prisma/migrations/20261202200000_analytics_dashboards`
 
 ## Production notes (private Linux cloud)
 
