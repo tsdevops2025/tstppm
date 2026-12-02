@@ -73,9 +73,21 @@ Sessions are httpOnly signed cookies (`AUTH_SECRET`). Encrypt TOTP secrets at re
 
 ## App shell routes
 
-Placeholder pages under the shared nav:
+Shared nav:
 
-`/portfolio` · `/projects` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
+`/portfolio` · `/projects` · `/organisations` · `/stakeholders` · `/issues` · `/board` · `/gantt` · `/calendar` · `/dashboards` · `/login`
+
+### Organisations & stakeholders
+
+CRUD pages and APIs for organisations, people/contacts, and per-project stakeholder roles (sponsor, customer, vendor, partner, other):
+
+| UI | API |
+| --- | --- |
+| `/organisations`, `/organisations/new`, `/organisations/[id]/edit` | `GET/POST /api/organisations`, `GET/PATCH/DELETE /api/organisations/[id]` |
+| `/stakeholders`, `/stakeholders/new`, `/stakeholders/[id]/edit` | `GET/POST /api/stakeholders`, `GET/PATCH/DELETE /api/stakeholders/[id]` |
+| `/projects` (minimal create + list), `/projects/[projectId]/stakeholders` | `GET/POST /api/projects`, `GET/POST /api/projects/[projectId]/stakeholders`, `PATCH/DELETE /api/projects/[projectId]/stakeholders/[id]` |
+
+Migration: `prisma/migrations/20261202070000_organisations_stakeholders` (applied automatically via `prisma migrate deploy` on Docker app start).
 
 ## Production notes (private Linux cloud)
 

@@ -31,6 +31,14 @@ enum IssuePriority {
   HIGHEST
 }
 
+enum StakeholderRole {
+  SPONSOR
+  CUSTOMER
+  VENDOR
+  PARTNER
+  OTHER
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -69,8 +77,54 @@ model Project {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  members ProjectMember[]
-  issues  Issue[]
+  members      ProjectMember[]
+  issues       Issue[]
+  stakeholders ProjectStakeholder[]
+}
+
+model Organisation {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  website     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  stakeholders Stakeholder[]
+}
+
+model Stakeholder {
+  id             String   @id @default(cuid())
+  name           String
+  email          String?
+  phone          String?
+  title          String?
+  notes          String?
+  organisationId String?
+  organisation   Organisation? @relation(fields: [organisationId], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  projectLinks ProjectStakeholder[]
+
+  @@index([organisationId])
+  @@index([name])
+}
+
+model ProjectStakeholder {
+  id            String          @id @default(cuid())
+  projectId     String
+  stakeholderId String
+  role          StakeholderRole @default(OTHER)
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  project     Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stakeholder Stakeholder @relation(fields: [stakeholderId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, stakeholderId])
+  @@index([stakeholderId])
 }
 
 model ProjectMember {
