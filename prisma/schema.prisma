@@ -175,10 +175,17 @@ model Project {
   purchaseOrders    PurchaseOrderStub[]
   documents         ProjectDocument[]
   crossLinks        CrossLink[]
+  meetings          ScheduleMeeting[]
+  savedScheduleViews SavedScheduleView[]
 
   @@index([projectTypeId])
   @@index([organisationId])
   @@index([productId])
+}
+
+enum ScheduleMode {
+  AUTO
+  MANUAL
 }
 
 /// Manageable organisation type tags (Customer, Vendor, Internal, …).
@@ -373,8 +380,9 @@ model Team {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  project Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  members TeamMember[]
+  project  Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  members  TeamMember[]
+  wbsItems WbsItem[]
 
   @@unique([projectId, name])
   @@index([projectId])
@@ -502,6 +510,15 @@ model WbsItem {
   /// When scope baseline is locked, new items require a change request
   changeRequestId  String?
   milestoneId      String?
+  /// Schedule fields (shared Gantt / calendar source)
+  startDate        DateTime?
+  endDate          DateTime?
+  durationDays     Int?
+  scheduleMode     ScheduleMode @default(MANUAL)
+  percentComplete  Int          @default(0)
+  /// Free-text owner for filter/load cues (stakeholder or role name)
+  assigneeName     String?
+  teamId           String?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
@@ -510,14 +527,34 @@ model WbsItem {
   children      WbsItem[]      @relation("WbsHierarchy")
   changeRequest ChangeRequest? @relation(fields: [changeRequestId], references: [id], onDelete: SetNull)
   milestone     Milestone?     @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  team          Team?          @relation(fields: [teamId], references: [id], onDelete: SetNull)
   issues        Issue[]
   requirements  Requirement[]
   budgetLines   BudgetLine[]
+  dependsOn     WbsDependency[] @relation("DependentWbs")
+  dependedBy    WbsDependency[] @relation("PrerequisiteWbs")
 
   @@unique([projectId, code])
   @@index([projectId, parentId])
   @@index([changeRequestId])
   @@index([milestoneId])
+  @@index([teamId])
+  @@index([startDate, endDate])
+}
+
+/// FS / SS / FF / SF links between WBS schedule bars (lagDays may be negative = lead).
+model WbsDependency {
+  id          String @id @default(cuid())
+  wbsItemId   String
+  dependsOnId String
+  type        String @default("FS")
+  lagDays     Int    @default(0)
+
+  wbsItem   WbsItem @relation("DependentWbs", fields: [wbsItemId], references: [id], onDelete: Cascade)
+  dependsOn WbsItem @relation("PrerequisiteWbs", fields: [dependsOnId], references: [id], onDelete: Cascade)
+
+  @@unique([wbsItemId, dependsOnId])
+  @@index([dependsOnId])
 }
 
 model Requirement {
@@ -608,8 +645,10 @@ model MilestoneDependency {
   id            String @id @default(cuid())
   milestoneId   String
   dependsOnId   String
-  /// Stub type for future Gantt (FS/SS/FF/SF)
+  /// FS / SS / FF / SF
   type          String @default("FS")
+  /// Positive = lag, negative = lead (working days)
+  lagDays       Int    @default(0)
 
   milestone Milestone @relation("DependentMilestone", fields: [milestoneId], references: [id], onDelete: Cascade)
   dependsOn Milestone @relation("PrerequisiteMilestone", fields: [dependsOnId], references: [id], onDelete: Cascade)
@@ -855,6 +894,8 @@ model RiskRegisterEntry {
   mitigation  String?
   owner       String?
   status      RiskStatus @default(OPEN)
+  /// Review / response due date (calendar lens)
+  dueDate     DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 
@@ -862,6 +903,7 @@ model RiskRegisterEntry {
   issueLogs IssueLogEntry[]
 
   @@index([projectId, status])
+  @@index([dueDate])
 }
 
 enum IssueLogStatus {
@@ -885,6 +927,8 @@ model IssueLogEntry {
   riskId      String?
   wbsItemId   String?
   milestoneId String?
+  /// Resolution / escalation due date (calendar lens)
+  dueDate     DateTime?
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 
@@ -893,6 +937,42 @@ model IssueLogEntry {
 
   @@index([projectId, status])
   @@index([riskId])
+  @@index([dueDate])
+}
+
+/// Lightweight meetings for the shared calendar lens.
+model ScheduleMeeting {
+  id          String   @id @default(cuid())
+  projectId   String
+  title       String
+  description String?
+  startAt     DateTime
+  endAt       DateTime?
+  location    String?
+  owner       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, startAt])
+}
+
+/// Saved Gantt / calendar filter + zoom presets (shared across lenses).
+model SavedScheduleView {
+  id          String   @id @default(cuid())
+  projectId   String?
+  name        String
+  /// gantt | calendar | both
+  lens        String   @default("both")
+  /// Opaque filter/zoom JSON consumed by schedule UI
+  filters     Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
 }
 
 // ---------------------------------------------------------------------------

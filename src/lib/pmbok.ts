@@ -18,7 +18,7 @@ export const PMBOK_AREAS = [
     slug: "schedule",
     label: "Schedule & Milestones",
     short: "Schedule",
-    description: "Milestones and dependency stubs (Gantt link later).",
+    description: "Milestones, WBS schedule bars, Gantt and calendar lenses.",
   },
   {
     slug: "cost",
@@ -156,6 +156,9 @@ export const escalationBodySchema = z.object({
   notes: optionalText(2000),
 });
 
+export const DEP_TYPES = ["FS", "SS", "FF", "SF"] as const;
+export const SCHEDULE_MODES = ["AUTO", "MANUAL"] as const;
+
 export const wbsCreateSchema = z.object({
   name: z.string().trim().min(1).max(200),
   description: optionalText(4000),
@@ -166,6 +169,13 @@ export const wbsCreateSchema = z.object({
   /** Required when scope baseline is locked */
   changeRequestId: optionalId,
   milestoneId: optionalId,
+  startDate: z.string().datetime().optional().nullable(),
+  endDate: z.string().datetime().optional().nullable(),
+  durationDays: z.number().int().min(0).max(3650).optional().nullable(),
+  scheduleMode: z.enum(SCHEDULE_MODES).optional().default("MANUAL"),
+  percentComplete: z.number().int().min(0).max(100).optional().default(0),
+  assigneeName: optionalText(200),
+  teamId: optionalId,
 });
 
 export const wbsUpdateSchema = z.object({
@@ -176,6 +186,54 @@ export const wbsUpdateSchema = z.object({
   responsibleRole: optionalText(200),
   milestoneId: optionalId,
   sortOrder: z.number().int().min(0).max(9999).optional(),
+  startDate: z.string().datetime().optional().nullable(),
+  endDate: z.string().datetime().optional().nullable(),
+  durationDays: z.number().int().min(0).max(3650).optional().nullable(),
+  scheduleMode: z.enum(SCHEDULE_MODES).optional(),
+  percentComplete: z.number().int().min(0).max(100).optional(),
+  assigneeName: optionalText(200),
+  teamId: optionalId,
+});
+
+export const wbsDepBodySchema = z.object({
+  dependsOnId: idSchema,
+  type: z.enum(DEP_TYPES).optional().default("FS"),
+  lagDays: z.number().int().min(-3650).max(3650).optional().default(0),
+});
+
+export const scheduleMoveSchema = z.object({
+  /** Event key like wbs:id or milestone:id */
+  key: z.string().trim().min(3).max(120),
+  start: z.string().datetime().nullable(),
+  end: z.string().datetime().nullable().optional(),
+  scheduleMode: z.enum(SCHEDULE_MODES).optional(),
+  percentComplete: z.number().int().min(0).max(100).optional(),
+  assigneeName: optionalText(200),
+  teamId: optionalId,
+  title: z.string().trim().min(1).max(200).optional(),
+  dictionaryDef: optionalText(4000),
+  acceptanceCriteria: optionalText(4000),
+  responsibleRole: optionalText(200),
+  description: optionalText(4000),
+  status: optionalText(40),
+  /** When true, still apply dates even if dependency warnings exist */
+  acknowledgeConflicts: z.boolean().optional().default(false),
+});
+
+export const meetingBodySchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: optionalText(4000),
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime().optional().nullable(),
+  location: optionalText(200),
+  owner: optionalText(200),
+});
+
+export const savedViewBodySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  lens: z.enum(["gantt", "calendar", "both"]).optional().default("both"),
+  filters: z.record(z.string(), z.unknown()),
+  projectId: optionalId,
 });
 
 export const requirementBodySchema = z.object({
@@ -214,7 +272,8 @@ export const milestoneBodySchema = z.object({
 
 export const milestoneDepBodySchema = z.object({
   dependsOnId: idSchema,
-  type: z.string().trim().max(10).optional().default("FS"),
+  type: z.enum(DEP_TYPES).optional().default("FS"),
+  lagDays: z.number().int().min(-3650).max(3650).optional().default(0),
 });
 
 export const budgetLineBodySchema = z.object({
@@ -314,6 +373,7 @@ export const riskBodySchema = z.object({
   mitigation: optionalText(4000),
   owner: optionalText(200),
   status: z.enum(RISK_STATUSES).optional().default("OPEN"),
+  dueDate: z.string().datetime().optional().nullable(),
 });
 
 export const issueLogBodySchema = z.object({
@@ -325,6 +385,7 @@ export const issueLogBodySchema = z.object({
   riskId: optionalId,
   wbsItemId: optionalId,
   milestoneId: optionalId,
+  dueDate: z.string().datetime().optional().nullable(),
 });
 
 export const vendorBodySchema = z.object({

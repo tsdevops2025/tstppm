@@ -105,7 +105,7 @@ Each project has a hub at `/projects/[projectId]` with navigation across nine kn
 | Overview | `/projects/[id]` | Counts + area cards |
 | Governance & Integration | `…/governance` | Charter, change requests, decision log, escalation matrix, baselines |
 | Scope & Deliverables | `…/scope` | WBS tree (create/decompose/dictionary), requirements, acceptance sign-off |
-| Schedule & Milestones | `…/schedule` | Milestones + dependency stubs (Gantt later) |
+| Schedule & Milestones | `…/schedule` | Shared Gantt + calendar lenses, milestone register, WBS deps |
 | Cost & Budget | `…/cost` | Budget lines, expense stubs, invoice log |
 | Quality | `…/quality` | DoD checklists, QA/test logs, audit stubs |
 | Resources & Team | `…/resources` | Teams from stakeholders, project skills, RACI, capacity, onboarding |
@@ -118,7 +118,24 @@ Each project has a hub at `/projects/[projectId]` with navigation across nine kn
 
 **WBS:** Numbered hierarchy (1, 1.1, …), noun-oriented deliverables, dictionary fields. When a **scope baseline is locked**, new WBS items require a change request (scope-creep guard).
 
-**Baselines (v1):** Scope / schedule / cost snapshots with lock. Multi-lens views and richer cross-links deferred.
+**Baselines (v1):** Scope / schedule / cost snapshots with lock. Schedule baselines capture milestones + WBS dates for Gantt ghost bars.
+
+### Gantt & calendar (shared schedule source)
+
+Global `/gantt` and `/calendar` (and the project Schedule hub) read the same bundle:
+
+| Source | Lens role |
+| --- | --- |
+| WBS items (`startDate`/`endDate`, AUTO/MANUAL, deps FS/SS/FF/SF + lag) | Gantt bars, roll-up summaries, calendar tasks |
+| Milestones + deps | Diamond markers / dues |
+| Meetings | Calendar events |
+| Risk / issue-log due dates | Calendar markers |
+| SOWs | Procurement spans |
+| Work-item issues (when dated) | Task bars |
+
+**APIs:** `GET /api/schedule`, `PATCH /api/schedule/move` (409 + confirm on dependency conflicts), `GET/POST /api/schedule/views`, WBS/milestone dependency routes, `…/meetings`.
+
+**Working calendar:** weekends Sat/Sun + Sri Lanka holiday shading (Asia/Colombo).
 
 Key APIs:
 
